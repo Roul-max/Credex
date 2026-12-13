@@ -1,19 +1,19 @@
 import { Router, type Request, type Response } from 'express';
-import { GoogleGenAI } from '@google/genai';
+import Groq from 'groq-sdk';
 import { z } from 'zod';
 import { WorkloadInputSchema } from '../lib/cost-engine/schema.js';
 import { MODELS } from '../lib/data/models.js';
 import { getDailyAiSpend, logAiUsage } from '../lib/db/client.js';
 
 const router = Router();
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? '' });
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY ?? '' });
 
 const DAILY_CAP_USD = parseFloat(process.env.AI_DAILY_SPEND_CAP_USD ?? '5');
 const AI_ENABLED = process.env.AI_INTAKE_ENABLED !== 'false';
 const MAX_INPUT_CHARS = 2000;
-// Gemini 1.5 Flash pricing: $0.075/1M input, $0.30/1M output
-const COST_PER_INPUT_TOKEN = 0.075 / 1_000_000;
-const COST_PER_OUTPUT_TOKEN = 0.30 / 1_000_000;
+// Groq llama-3.3-70b-versatile pricing: $0.59/1M input, $0.79/1M output
+const COST_PER_INPUT_TOKEN = 0.59 / 1_000_000;
+const COST_PER_OUTPUT_TOKEN = 0.79 / 1_000_000;
 
 const modelList = MODELS.map((m) => `${m.id} (${m.displayName})`).join(', ');
 
@@ -78,17 +78,19 @@ router.post('/', async (req: Request, res: Response) => {
   let outputTokens = 0;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-1.5-flash',
-      contents: [
-        { role: 'user', parts: [{ text: SYSTEM_PROMPT + '\n\nUser description:\n' + parsed.data.description }] },
+    const response = await groq.chat.completions.create({
+      model: 'llama-3.3-70b-versatile',
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: 'User description:\n' + parsed.data.description },
       ],
-      config: { responseMimeType: 'application/json', temperature: 0.1 },
+      temperature: 0.1,
+      response_format: { type: 'json_object' },
     });
 
-    rawText = response.text ?? '';
-    inputTokens = response.usageMetadata?.promptTokenCount ?? 0;
-    outputTokens = response.usageMetadata?.candidatesTokenCount ?? 0;
+    rawText = response.choices[0]?.message?.content ?? '';
+    inputTokens = response.usage?.prompt_tokens ?? 0;
+    outputTokens = response.usage?.completion_tokens ?? 0;
 
     const estimatedCost = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;
 
@@ -102,7 +104,7 @@ router.post('/', async (req: Request, res: Response) => {
 
     const validated = WorkloadInputSchema.safeParse(parsed2);
     if (!validated.success) {
-      await logAiUsage('gemini-1.5-flash', inputTokens, outputTokens, estimatedCost, 'repaired');
+      await logAiUsage('llama-3.3-70b-versatile', inputTokens, outputTokens, estimatedCost, 'repaired');
       return res.status(422).json({
         error: 'Could not extract a valid workload from your description. Please fill the form manually.',
         fallback: true,
@@ -110,12 +112,12 @@ router.post('/', async (req: Request, res: Response) => {
       });
     }
 
-    await logAiUsage('gemini-1.5-flash', inputTokens, outputTokens, estimatedCost, 'success');
+    await logAiUsage('llama-3.3-70b-versatile', inputTokens, outputTokens, estimatedCost, 'success');
     return res.json({ workload: validated.data });
 
   } catch (err) {
     const estimatedCost = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;
-    await logAiUsage('gemini-1.5-flash', inputTokens, outputTokens, estimatedCost, 'failed').catch(() => {});
+    await logAiUsage('llama-3.3-70b-versatile', inputTokens, outputTokens, estimatedCost, 'failed').catch(() => {});
     console.error('[intake] error:', err);
     return res.status(500).json({
       error: 'AI intake failed. Please fill the form manually.',
