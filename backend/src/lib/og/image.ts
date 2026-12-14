@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { getReport } from '../lib/db/client.js';
+import { getReport } from '../db/client.js';
 
 const router = Router();
 
