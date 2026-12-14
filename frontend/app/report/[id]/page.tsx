@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -179,7 +180,7 @@ export default function ReportPage() {
 
         <p className="text-center text-xs text-slate-400">
           Prices sourced from official provider docs · Pricing version {report.pricingVersion} ·{' '}
-          <a href="/" className="underline">Run another analysis</a>
+          <Link href="/" className="underline">Run another analysis</Link>
         </p>
       </div>
     </main>
