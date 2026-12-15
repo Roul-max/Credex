@@ -78,6 +78,11 @@ router.post('/', async (req: Request, res: Response) => {
   let outputTokens = 0;
 
   try {
+    if (!process.env.GROQ_API_KEY) {
+      console.error('[intake] GROQ_API_KEY is not set');
+      return res.status(500).json({ error: 'AI intake is not configured.', fallback: true });
+    }
+
     const response = await groq.chat.completions.create({
       model: 'llama-3.3-70b-versatile',
       messages: [
@@ -118,7 +123,7 @@ router.post('/', async (req: Request, res: Response) => {
   } catch (err) {
     const estimatedCost = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;
     await logAiUsage('llama-3.3-70b-versatile', inputTokens, outputTokens, estimatedCost, 'failed').catch(() => {});
-    console.error('[intake] error:', err);
+    console.error('[intake] error:', err instanceof Error ? err.message : err);
     return res.status(500).json({
       error: 'AI intake failed. Please fill the form manually.',
       fallback: true,
