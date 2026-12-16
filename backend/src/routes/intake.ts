@@ -84,7 +84,7 @@ router.post('/', async (req: Request, res: Response) => {
     }
 
     const response = await groq.chat.completions.create({
-      model: 'llama3-70b-8192',
+      model: 'llama-3.3-70b-versatile',
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: 'User description:\n' + parsed.data.description },
@@ -109,7 +109,7 @@ router.post('/', async (req: Request, res: Response) => {
 
     const validated = WorkloadInputSchema.safeParse(parsed2);
     if (!validated.success) {
-      logAiUsage('llama3-70b-8192', inputTokens, outputTokens, estimatedCost, 'repaired').catch(() => {});
+      logAiUsage('llama-3.3-70b-versatile', inputTokens, outputTokens, estimatedCost, 'repaired').catch(() => {});
       return res.status(422).json({
         error: 'Could not extract a valid workload from your description. Please fill the form manually.',
         fallback: true,
@@ -117,12 +117,12 @@ router.post('/', async (req: Request, res: Response) => {
       });
     }
 
-    logAiUsage('llama3-70b-8192', inputTokens, outputTokens, estimatedCost, 'success').catch(() => {});
+    logAiUsage('llama-3.3-70b-versatile', inputTokens, outputTokens, estimatedCost, 'success').catch(() => {});
     return res.json({ workload: validated.data });
 
   } catch (err) {
     const estimatedCost = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;
-    await logAiUsage('llama3-70b-8192', inputTokens, outputTokens, estimatedCost, 'failed').catch(() => {});
+    await logAiUsage('llama-3.3-70b-versatile', inputTokens, outputTokens, estimatedCost, 'failed').catch(() => {});
     console.error('[intake] error:', err instanceof Error ? err.message : err);
     return res.status(500).json({
       error: 'AI intake failed. Please fill the form manually.',
