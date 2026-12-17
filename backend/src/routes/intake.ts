@@ -84,13 +84,12 @@ router.post('/', async (req: Request, res: Response) => {
     }
 
     const response = await groq.chat.completions.create({
-      model: 'llama-3.1-8b-instant',
+      model: 'openai/gpt-oss-120b',
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: 'User description:\n' + parsed.data.description },
       ],
       temperature: 0.1,
-      response_format: { type: 'json_object' },
     });
 
     rawText = response.choices[0]?.message?.content ?? '';
@@ -109,7 +108,7 @@ router.post('/', async (req: Request, res: Response) => {
 
     const validated = WorkloadInputSchema.safeParse(parsed2);
     if (!validated.success) {
-      logAiUsage('llama-3.1-8b-instant', inputTokens, outputTokens, estimatedCost, 'repaired').catch(() => {});
+      logAiUsage('openai/gpt-oss-120b', inputTokens, outputTokens, estimatedCost, 'repaired').catch(() => {});
       return res.status(422).json({
         error: 'Could not extract a valid workload from your description. Please fill the form manually.',
         fallback: true,
@@ -117,12 +116,12 @@ router.post('/', async (req: Request, res: Response) => {
       });
     }
 
-    logAiUsage('llama-3.1-8b-instant', inputTokens, outputTokens, estimatedCost, 'success').catch(() => {});
+    logAiUsage('openai/gpt-oss-120b', inputTokens, outputTokens, estimatedCost, 'success').catch(() => {});
     return res.json({ workload: validated.data });
 
   } catch (err) {
     const estimatedCost = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;
-    await logAiUsage('llama-3.1-8b-instant', inputTokens, outputTokens, estimatedCost, 'failed').catch(() => {});
+    await logAiUsage('openai/gpt-oss-120b', inputTokens, outputTokens, estimatedCost, 'failed').catch(() => {});
     console.error('[intake] error:', err instanceof Error ? err.message : err);
     return res.status(500).json({
       error: 'AI intake failed. Please fill the form manually.',
