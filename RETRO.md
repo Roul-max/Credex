@@ -2,7 +2,7 @@
 
 ## 1. The hardest bug you hit, and how you found it
 
-The hardest bug was in the cost engine's no-double-counting logic. My first implementation computed caching savings on the *current model's* input cost, then applied the downgrade savings separately. The result was that a user on GPT-4o with a 50% cached prefix and a `cheapest_that_works` quality requirement would see caching savings calculated at GPT-4o's $2.50/1M input rate, even though the engine had already recommended switching to Gemini 1.5 Flash-8B at $0.0375/1M. The reported total savings were inflated by roughly 60x on the caching line.
+The hardest bug was in the cost engine's no-double-counting logic. My first implementation computed caching savings on the *current model's* input cost, then applied the downgrade savings separately. The result was that a user on GPT-4o with a 50% cached prefix and a `cheapest_that_works` quality requirement would see caching savings calculated at GPT-4o's $2.50/1M input rate, even though the engine had already recommended switching to Gemini 1.5 Flash-8B at $0.0375/1M (or another cheaper model). The reported total savings were inflated by roughly 60x on the caching line.
 
 I suspected something was wrong when I ran a manual sanity check: a workload spending $1,000/month on GPT-4o with 50% cached prefix and `cheapest_that_works` was showing $950/month in savings — more than 95% — which felt implausible. I added a console.log after each lever step and saw that `savingsCaching` was $480 while `savingsDowngrade` was $490, totalling $970 on a $1,000 base. The caching savings were being computed on the full GPT-4o input price, not on the recommended model's price.
 
@@ -14,7 +14,7 @@ The fix was to restructure the lever chain so that caching is always computed on
 
 I started with Next.js API routes for the backend logic — it seemed simpler to keep everything in one repo and one deployment. By Day 2, I reversed this and split into a true `frontend/` + `backend/` architecture.
 
-What changed my mind was the spend cap requirement. The assignment says "it must not be possible for a visitor to run up more than $5/day on your LLM key." In Next.js API routes, the daily spend check requires a DB query before every Gemini call. If the route is deployed to Vercel Edge Functions, there's no persistent state and the DB query adds latency on every request. If it's deployed as a Node.js serverless function, cold starts mean the rate-limit state isn't shared across instances.
+What changed my mind was the spend cap requirement. The assignment says "it must not be possible for a visitor to run up more than $5/day on your LLM key." In Next.js API routes, the daily spend check requires a DB query before every Groq call. If the route is deployed to Vercel Edge Functions, there's no persistent state and the DB query adds latency on every request. If it's deployed as a Node.js serverless function, cold starts mean the rate-limit state isn't shared across instances.
 
 An explicit Express server running on Render or Fly.io has a single process with a predictable request lifecycle. The `getDailyAiSpend()` DB query runs once per intake request, the rate limiter state is in-process (or Redis), and the Supabase service-role key is never in the client bundle by construction. The separation also makes the architecture diagram cleaner and the security model easier to explain in ARCHITECTURE.md.
 
@@ -45,17 +45,17 @@ Extract the LLM workload from this description and return JSON with fields: mode
 
 **v2 also added:**
 - Token count heuristics (`"short" ≈ 200 tokens, "long" ≈ 1500`) because users never say "500 tokens"
-- `responseMimeType: 'application/json'` to prevent markdown-fenced output
+- "JSON only, no markdown" instruction to prevent markdown-fenced output
 - `temperature: 0.1` instead of 0 to avoid refusals on ambiguous inputs
 - `inferred: true` on all fields to surface AI-estimated values in the UI
 
-The final prompt is ~600 tokens. At Gemini 1.5 Flash pricing ($0.075/1M), each intake call costs ~$0.000045 — well within the $5/day cap.
+The final prompt is ~600 tokens. At Groq pricing for `openai/gpt-oss-120b` ($0.59/1M input, $0.79/1M output), each intake call costs ~$0.00035 — well within the $5/day cap.
 
 ---
 
 ## 4. How you used AI coding tools
 
-I used Amazon Q Developer (in the IDE) and Gemini 1.5 Flash (via the API for the intake feature itself).
+I used Amazon Q Developer (in the IDE) and Groq (`openai/gpt-oss-120b` via the Groq SDK) for the intake feature itself.
 
 **Amazon Q Developer was used for:**
 - Scaffolding the Express route boilerplate (intake, report, lead routes)

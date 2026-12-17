@@ -32,9 +32,9 @@
 
 **Hours worked:** 6
 
-**Shipped today:** Built full Express backend: `src/index.ts` entry point, `/api/intake` (Gemini 1.5 Flash + Zod validation + daily spend cap + fallback), `/api/report` (cost engine + Supabase save), `/api/lead` (Supabase + Resend email), `/api/og/:id` (SVG OG image). Added per-IP rate limiting middleware (10/hr intake, 5/hr lead, 30/hr report). Supabase DB client with `saveReport`, `getReport`, `saveLead`, `logAiUsage`, `getDailyAiSpend`. Resend email template.
+**Shipped today:** Built full Express backend: `src/index.ts` entry point, `/api/intake` (Groq `openai/gpt-oss-120b` + Zod validation + daily spend cap + fallback), `/api/report` (cost engine + Supabase save), `/api/lead` (Supabase + Resend email), `/api/og/:id` (SVG OG image). Added per-IP rate limiting middleware (10/hr intake, 5/hr lead, 30/hr report). Supabase DB client with `saveReport`, `getReport`, `saveLead`, `logAiUsage`, `getDailyAiSpend`. Resend email template.
 
-**Learned:** Gemini's `responseMimeType: 'application/json'` is essential — without it, the model wraps JSON in markdown fences that break `JSON.parse`. Also learned that `temperature: 0` occasionally causes refusals on ambiguous inputs; 0.1 is more reliable.
+**Learned:** Groq's hosted models follow a "JSON only, no markdown" system prompt instruction reliably — without it, the model occasionally wraps JSON in markdown fences that break `JSON.parse`. Also learned that `temperature: 0` occasionally causes refusals on ambiguous inputs; 0.1 is more reliable.
 
 **Stuck on:** The AI intake prompt initially hallucinated model IDs not in our catalog (e.g. `claude-3-opus-20240229`). Fixed by embedding the full model ID list directly in the prompt with explicit mapping rules.
 
@@ -91,4 +91,4 @@
 3. **Together AI caching unverified:** Together AI documents automatic caching without a published flat multiplier, so caching savings are conservatively disabled for Together AI models.
 4. **Routing split 30/70:** 30% of requests go to the cheapest qualifying model, 70% stay on the recommended model. Based on typical support-bot workloads where ~30% of queries are simple FAQs.
 5. **Meterline committed discount:** Flat 20% off list price as specified in the assignment brief.
-6. **Gemini 1.5 Flash for intake:** Chosen over GPT-4o mini for cost efficiency (~20x cheaper for this task) and reliable structured output via `responseMimeType`.
+6. **Groq (`openai/gpt-oss-120b`) for intake:** Chosen for fast inference and reliable structured output. The "JSON only, no markdown" system prompt instruction eliminates markdown-fenced responses without needing a special MIME type parameter.

@@ -46,6 +46,11 @@ All per-million-token prices below were verified against official provider prici
 - Prompt caching: automatic from 0th token, no write surcharge; cache hit ~$0.01/1M (V3), ~$0.02/1M (R1) — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-13
 - Batch API: Not offered as async batch; off-peak scheduling (outside UTC 01:00–04:00 & 06:00–10:00 Mon–Fri) yields 50% off — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-13
 
+## Groq (AI Intake Only)
+
+- `openai/gpt-oss-120b` (used for plain-English intake only): input $0.59 / output $0.79 per 1M tokens — https://console.groq.com/docs/openai — checked 2026-12-13
+- Note: Groq pricing is not used in the cost engine. It is used only to track the daily AI spend cap ($5/day) for the intake endpoint.
+
 ## Together AI (Hosted Open-Weight Llama)
 
 - `meta-llama/Llama-3-70b-chat-hf` (Flagship): input $0.90 / output $0.90 per 1M tokens — https://www.together.ai/pricing — checked 2026-12-13

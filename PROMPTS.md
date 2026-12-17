@@ -2,7 +2,7 @@
 
 ## AI Intake Prompt
 
-Used in `backend/src/routes/intake.ts`. Sent to Gemini 1.5 Flash with `responseMimeType: 'application/json'` and `temperature: 0.1`.
+Used in `backend/src/routes/intake.ts`. Sent to Groq (`openai/gpt-oss-120b`) with `temperature: 0.1`. Groq returns plain JSON reliably when the system prompt instructs "JSON only, no markdown".
 
 ### System Prompt
 
@@ -68,7 +68,7 @@ const WorkloadLineSchema = z.object({
 
 3. **`temperature: 0.1` not 0.** Zero temperature occasionally causes the model to refuse ambiguous inputs entirely. 0.1 gives slight flexibility while keeping outputs deterministic enough for schema validation.
 
-4. **`responseMimeType: 'application/json'`** forces Gemini to return raw JSON without markdown fences. Early versions without this returned ` ```json ... ``` ` blocks that broke `JSON.parse`.
+4. **"JSON only, no markdown" instruction in the system prompt** prevents the model from wrapping output in markdown fences. Groq's hosted models follow this reliably; early versions without the explicit instruction occasionally returned ` ```json ... ``` ` blocks that broke `JSON.parse`.
 
 5. **`inferred: true` on all fields.** This surfaces in the UI as "AI inferred" badges, prompting users to review and correct values before the cost calculation runs. It also signals to the Zod validator which fields came from estimation vs. direct reading.
 
@@ -78,7 +78,7 @@ const WorkloadLineSchema = z.object({
 
 1. **Asking for confidence scores per field.** An early version asked the model to return `{ value, confidence: 0-1 }` per field. The schema became deeply nested, Zod validation was complex, and the confidence scores were not calibrated. Dropped in favour of a single `inferred: boolean`.
 
-2. **Separate system and user messages.** Gemini 1.5 Flash performed better with the full prompt concatenated into a single user turn than with a separate system role. The structured output constraint (`responseMimeType`) already handles format enforcement.
+2. **Single-turn concatenation.** Tested concatenating everything into one user turn vs. a proper system/user split. The system/user split performed better — the model respected the JSON-only constraint more consistently when the schema was in the system role.
 
 3. **Asking the model to validate its own output.** An early version added "Verify that all modelIds are from the list before responding." This added ~200 tokens of reasoning to the output and occasionally caused the model to return explanatory text before the JSON. Removed — Zod validation on the backend is the correct place for this check.
 
