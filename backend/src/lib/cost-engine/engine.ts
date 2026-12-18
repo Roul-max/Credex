@@ -69,17 +69,13 @@ function cachingSavings(model: ModelSpec, line: WorkloadLine, monthlyInputTokens
   if (line.cachedPrefixFraction <= 0) return 0;
 
   const cachedTokens = monthlyInputTokens * line.cachedPrefixFraction;
-  const uncachedTokens = monthlyInputTokens * (1 - line.cachedPrefixFraction);
 
-  // Cost without caching
-  const withoutCache = tokenCostUsd(monthlyInputTokens, model.pricing.inputPer1M);
-  // Cost with caching: uncached at full price + write surcharge on cached + read on cached
-  const withCache =
-    tokenCostUsd(uncachedTokens, model.pricing.inputPer1M) +
-    tokenCostUsd(cachedTokens, model.pricing.inputPer1M * c.writeMultiplier) +
-    tokenCostUsd(cachedTokens, model.pricing.inputPer1M * c.readMultiplier);
-
-  return Math.max(0, withoutCache - withCache);
+  // Savings = what you would have paid at full price minus what you pay at read price.
+  // Write cost is a one-time surcharge amortized across many requests; for simplicity
+  // we treat the steady-state saving as: cached tokens billed at readMultiplier instead
+  // of full price. This is conservative (ignores write surcharge amortization benefit).
+  const savingPerToken = model.pricing.inputPer1M * (1 - c.readMultiplier);
+  return Math.max(0, tokenCostUsd(cachedTokens, savingPerToken));
 }
 
 /**

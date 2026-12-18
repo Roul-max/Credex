@@ -86,6 +86,7 @@ describe('Cost engine — caching lever', () => {
     const line = makeLine({
       modelId: 'anthropic/claude-3-5-sonnet',
       qualityRequirement: 'must_stay_frontier',
+      taskType: 'summarisation',
       cachedPrefixFraction: 0.5,
       batchableFraction: 0,
     });
@@ -104,9 +105,11 @@ describe('Cost engine — caching lever', () => {
 
 describe('Cost engine — batch lever', () => {
   it('produces batch savings when batchableFraction > 0', () => {
+    // openai/gpt-4o is frontier for agentic_multistep and supports batch API
     const line = makeLine({
-      modelId: 'anthropic/claude-3-5-sonnet',
+      modelId: 'openai/gpt-4o',
       qualityRequirement: 'must_stay_frontier',
+      taskType: 'agentic_multistep',
       cachedPrefixFraction: 0,
       batchableFraction: 0.8,
     });
