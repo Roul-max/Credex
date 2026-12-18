@@ -12,7 +12,7 @@ TokenTrim is a free web tool that tells any engineer or founder exactly how much
 
 **Demo video:** _[Add Loom/YouTube link after recording]_
 
-**Live URL:** _[Add Vercel/Render URL after deployment]_
+**Live URL:** https://credexxx.vercel.app
 
 ---
 
@@ -20,7 +20,7 @@ TokenTrim is a free web tool that tells any engineer or founder exactly how much
 
 ### Prerequisites
 - Node.js 20+
-- A Gemini API key (free tier works)
+- A Groq API key (free tier works)
 - Supabase project (free tier works)
 - Resend account (free tier works)
 
@@ -44,7 +44,7 @@ cd ../frontend && npm install
 ```
 PORT=4000
 FRONTEND_URL=http://localhost:3000
-GEMINI_API_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
 AI_INTAKE_ENABLED=true
 AI_DAILY_SPEND_CAP_USD=5.00
 SUPABASE_URL=https://your-project.supabase.co
@@ -94,7 +94,7 @@ cd backend && npm test
 
 | Variable | Where | Required | Description |
 |---|---|---|---|
-| `GEMINI_API_KEY` | backend | Yes | Gemini API key for AI intake |
+| `GROQ_API_KEY` | backend | Yes | Groq API key for AI intake |
 | `AI_DAILY_SPEND_CAP_USD` | backend | Yes | Hard daily spend cap on LLM key (default $5) |
 | `SUPABASE_URL` | backend | Yes | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | backend | Yes | Supabase service role key (server-side only) |
@@ -112,6 +112,6 @@ cd backend && npm test
 
 3. **Lever ordering: downgrade first, committed last.** Caching savings on a model you've already replaced are not real savings. So downgrade runs first, then caching and batch are computed on the recommended model's cost, then routing, then Meterline's committed discount on top. This prevents double-counting and makes the math defensible.
 
-4. **Gemini 1.5 Flash for AI intake, not GPT-4o.** Flash is ~20x cheaper per token than GPT-4o for this structured extraction task, and the $5/day hard cap means a cost spike from a bad actor is bounded. The intake prompt uses `responseMimeType: 'application/json'` for structured output, and Zod validates the schema before any cost is calculated.
+4. **Groq for AI intake, not GPT-4o.** Groq's free tier is fast and cheap for this structured extraction task, and the $5/day hard cap means a cost spike from a bad actor is bounded. The intake prompt uses `response_format: { type: 'json_object' }` for structured output, and Zod validates the schema before any cost is calculated.
 
 5. **Supabase over Firebase for the backend store.** Postgres gives us typed schema, RLS policies that prevent anon reads of the `leads` table, and a single SQL file (`supabase/schema.sql`) that documents the entire data model. The `reports` table is publicly readable (sanitized — no email/company) so shareable URLs work without auth.
